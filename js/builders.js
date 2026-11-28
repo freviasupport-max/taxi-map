@@ -312,3 +312,41 @@ function buildRamps(els){
   return out;
 }
 if(typeof module!=="undefined")Object.assign(module.exports,{buildRamps,rampQuery,RAMP_BB});
+// ---- 高速道路の負担区分（会社の区分表に合わせた色分け） ----
+// r＝自腹（首都高の都内側・C2・湾岸線の空港中央〜高谷・外環の大泉〜美女木）
+// k＝会社負担（首都高の川口線・三郷線・埼玉の各線・神奈川の各線、東名・中央・関越・東北・常磐・京葉道路などNEXCOの高速）
+// g＝区分の決まっていない区間（外環のその他の区間）
+const TOLL_BB=[35.40,139.35,35.95,140.05];
+const TOLL_NOTE={"川口線":"1,030円","三郷線":"950円"};
+function tollClass(t,mid){
+  const n=String(t["name:ja"]||t.name||"");const op=String(t.operator||"");
+  const shuto=/首都高速/.test(n)||/首都高速道路/.test(op);
+  if(shuto){
+    if(/湾岸線/.test(n)&&!/神奈川/.test(n))return mid[0]>=139.778&&mid[0]<=139.958?"r":"k";
+    if(/川口線|三郷線|埼玉|大宮線|新都心線|神奈川|横羽|狩場|三ツ沢|大黒|横浜/.test(n))return "k";
+    return "r";
+  }
+  if(/外環|外かく環状/.test(n)||t.ref==="C3")return mid[0]>=139.59&&mid[0]<=139.665&&mid[1]>=35.74&&mid[1]<=35.83?"r":"g";
+  if(/圏央|C4/.test(n))return "g";
+  return "k";
+}
+function simplifyLine(pts,tol){
+  if(pts.length<3)return pts;const keep=new Uint8Array(pts.length);keep[0]=keep[pts.length-1]=1;const st=[[0,pts.length-1]];
+  while(st.length){const [i,j]=st.pop();const [ax,ay]=pts[i],[bx,by]=pts[j];const dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy);let mx=-1,mi=-1;
+    for(let k=i+1;k<j;k++){const [px,py]=pts[k];const d=L?Math.abs(dx*(ay-py)-dy*(ax-px))/L:Math.hypot(px-ax,py-ay);if(d>mx){mx=d;mi=k}}
+    if(mx>tol){keep[mi]=1;st.push([i,mi],[mi,j])}}
+  return pts.filter((p,k)=>keep[k]);
+}
+function buildToll(els){
+  const out=[];
+  (els||[]).forEach(e=>{if(e.type!=="way"||!Array.isArray(e.geometry))return;const t=e.tags||{};if(t.highway!=="motorway")return;
+    const g=e.geometry.filter(p=>p&&isFinite(p.lat)&&isFinite(p.lon)).map(p=>[p.lon,p.lat]);if(g.length<2)return;
+    const mid=g[Math.floor(g.length/2)];const c=tollClass(t,mid);
+    const s=simplifyLine(g,0.00005).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);
+    const n=String(t["name:ja"]||t.name||t.ref||"").replace(/[\u0000-\u001f]/g,"").slice(0,30);
+    const o={c,n,g:s.flat()};const nk=Object.keys(TOLL_NOTE).find(k=>n.includes(k));if(nk&&c==="k")o.p=TOLL_NOTE[nk];
+    out.push(o)});
+  return out;
+}
+QUERIES.toll=`[out:json][timeout:170];way[highway=motorway](${TOLL_BB.join(",")});out tags geom qt;`;
+if(typeof module!=="undefined")Object.assign(module.exports,{buildToll,tollClass,TOLL_BB});
