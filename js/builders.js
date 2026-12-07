@@ -350,3 +350,29 @@ function buildToll(els){
 }
 QUERIES.toll=`[out:json][timeout:170];way[highway=motorway](${TOLL_BB.join(",")});out tags geom qt;`;
 if(typeof module!=="undefined")Object.assign(module.exports,{buildToll,tollClass,TOLL_BB});
+// ---- 道路名の一覧（検索用）。同じ名前でも離れた場所の道は別々にする ----
+// n＝名前、r＝国道番号（trunkのref）、c＝道の格（4国道〜1生活道路）、b＝[南,西,北,東]、p＝[緯度,経度]（代表点）
+const ROAD_BB=[35.50,139.30,36.02,139.95];
+const RCLS={trunk:4,primary:3,secondary:3,tertiary:2,unclassified:1,residential:1};
+QUERIES.roads=`[out:json][timeout:170];way[highway~"^(trunk|primary|secondary|tertiary|unclassified|residential)$"][name](${ROAD_BB.join(",")});out center tags qt;`;
+function buildRoads(els){
+  const by=new Map();
+  (els||[]).forEach(e=>{const t=e.tags||{};const n=String(t["name:ja"]||t.name||"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,30);
+    const c=e.center;if(!n||!c||!isFinite(c.lat)||!isFinite(c.lon))return;
+    let a=by.get(n);if(!a)by.set(n,a=[]);a.push({lat:c.lat,lng:c.lon,c:RCLS[t.highway]||1,r:t.highway==="trunk"&&t.ref?String(t.ref).slice(0,12):""})});
+  const out=[];
+  by.forEach((pts,n)=>{
+    // 1.5km以内でつながる点を1本の道とみなす
+    const left=pts.slice(),groups=[];
+    while(left.length){const g=[left.pop()];
+      for(let i=0;i<g.length;i++){for(let j=left.length-1;j>=0;j--){if(km(g[i],left[j])<1.5)g.push(left.splice(j,1)[0])}}
+      groups.push(g)}
+    groups.forEach(g=>{let s=90,w=180,no=-90,e=-180,c=1,r="";
+      g.forEach(p=>{s=Math.min(s,p.lat);no=Math.max(no,p.lat);w=Math.min(w,p.lng);e=Math.max(e,p.lng);c=Math.max(c,p.c);if(p.r&&!r)r=p.r});
+      const mid={lat:(s+no)/2,lng:(w+e)/2};let best=g[0],bd=1e9;g.forEach(p=>{const d=km(p,mid);if(d<bd){bd=d;best=p}});
+      const o={n,c,b:[+s.toFixed(5),+w.toFixed(5),+no.toFixed(5),+e.toFixed(5)],p:[+best.lat.toFixed(5),+best.lng.toFixed(5)]};if(r)o.r=r;
+      if(c>=2||g.length>=2)out.push(o)});   // 生活道路の短い1区間だけのものは除く
+  });
+  return out;
+}
+if(typeof module!=="undefined")Object.assign(module.exports,{buildRoads,ROAD_BB});

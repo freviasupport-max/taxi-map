@@ -47,6 +47,7 @@ const jobs=[
     for(const bb of [[S,W,my,mx],[S,mx,my,E],[my,W,N,mx],[my,mx,N,E]]){els=els.concat(await overpass(B.xingQuery(bb,170)));await sleep(10000)}
     const d=B.buildXing(els);return d.length>1000?{d}:null}],
   ["toll", async()=>{const d=B.buildToll(await overpass(B.QUERIES.toll));return d.length>300?{d}:null}],
+  ["roads", async()=>{const d=B.buildRoads(await overpass(B.QUERIES.roads));return d.length>500?{d}:null}],
   ["toilets",async()=>{const d=(await overpass(B.QUERIES.toilets)).map(B.cleanToilet).filter(Boolean);return d.length>100?{bb:B.TOILET_BB,d}:null}],
 ];
 for(const [name,fn] of jobs){
