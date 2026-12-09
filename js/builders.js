@@ -42,7 +42,7 @@ function buildRail(els){
       if(m.type!=="node"||!/^stop/.test(m.role||""))return;const nd=nodes.get(m.ref);if(!nd)return;
       const sn=((nd.tags&&(nd.tags["name:ja"]||nd.tags.name))||"").replace(/駅$/,"").trim();if(!sn)return;
       let si=stations.findIndex(x=>x.n===sn&&km(x,{lat:nd.lat,lng:nd.lon})<0.6);
-      if(si<0){si=stations.length;stations.push({n:sn.slice(0,30),lat:+nd.lat.toFixed(6),lng:+nd.lon.toFixed(6),l:[]})}
+      if(si<0){si=stations.length;stations.push(Object.assign({n:sn.slice(0,30),lat:+nd.lat.toFixed(6),lng:+nd.lon.toFixed(6),l:[]},yomiOf(nd.tags)))}
       if(!stations[si].l.includes(li))stations[si].l.push(li);
       if(seq[seq.length-1]!==si)seq.push(si);
     });
@@ -231,7 +231,7 @@ function buildXing(els){
   const nodes=[],par=new Map();
   (els||[]).forEach(e=>{
     if(e.type==="node"){const t=e.tags||{};const n=String(t["name:ja"]||t.name||"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,30);
-      if(isFinite(e.lat)&&isFinite(e.lon))nodes.push({id:e.id,n,lat:e.lat,lng:e.lon})}
+      if(isFinite(e.lat)&&isFinite(e.lon))nodes.push(Object.assign({id:e.id,n,lat:e.lat,lng:e.lon},n?yomiOf(t):{}))}
     else if(e.type==="way"&&Array.isArray(e.nodes)){const t=e.tags||{};
       const nm=String(t["name:ja"]||t.name||"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,20);
       const w={c:t.highway,k:nm||t.ref||("w"+e.id),nm:nm||(t.ref?"国道"+String(t.ref).slice(0,5)+"号":""),cl:XCLS[t.highway]||0};
@@ -256,7 +256,8 @@ function buildXing(els){
     unc.push({key,n:"",lat:o.lat,lng:o.lng,_s:[o]})});
   const avg=(x,k)=>+(x._s.reduce((s,o)=>s+o[k],0)/x._s.length).toFixed(6);
   return named.concat(unc).map(x=>{const ids=x._s.map(o=>o.id);const rs=roadsOf(ids).filter(w=>w.nm).slice(0,4).map(w=>w.nm);
-    const o={n:x.n||rs.slice(0,2).join("×"),lat:avg(x,"lat"),lng:avg(x,"lng"),r:rank(ids)};if(rs.length)o.w=rs;if(!x.n)o.u=1;return o});
+    const o={n:x.n||rs.slice(0,2).join("×"),lat:avg(x,"lat"),lng:avg(x,"lng"),r:rank(ids)};if(rs.length)o.w=rs;if(!x.n)o.u=1;
+    const yy=x._s.find(z=>z.y),ys=x._s.find(z=>z.ys);if(yy)o.y=yy.y;else if(ys)o.ys=ys.ys;return o});
 }
 if(typeof module!=="undefined")Object.assign(module.exports,{buildXing,xingQuery,XING_BB});
 // ---- 高速の出入口（ランプのつながりから正確な位置を割り出す） ----
@@ -376,3 +377,31 @@ function buildRoads(els){
   return out;
 }
 if(typeof module!=="undefined")Object.assign(module.exports,{buildRoads,ROAD_BB});
+// ---- 読み（ふりがな） ----
+// 表示用の y：地図データの「ひらがな／カタカナの読み」の欄だけ（name:ja-Hira・name:ja_kana・name:ja-Hrkt）
+// 検索用の ys：上がなければ、ローマ字表記（name:ja-Latn・name:en）をひらがなに直したもの（表示はしない）
+const kata2hira=s=>String(s||"").replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+const R2H=(()=>{const t={};const add=(r,h)=>{t[r]=h};
+  "a:あ,i:い,u:う,e:え,o:お,ka:か,ki:き,ku:く,ke:け,ko:こ,sa:さ,shi:し,si:し,su:す,se:せ,so:そ,ta:た,chi:ち,ti:ち,tsu:つ,tu:つ,te:て,to:と,na:な,ni:に,nu:ぬ,ne:ね,no:の,ha:は,hi:ひ,fu:ふ,hu:ふ,he:へ,ho:ほ,ma:ま,mi:み,mu:む,me:め,mo:も,ya:や,yu:ゆ,yo:よ,ra:ら,ri:り,ru:る,re:れ,ro:ろ,wa:わ,wo:を,ga:が,gi:ぎ,gu:ぐ,ge:げ,go:ご,za:ざ,ji:じ,zi:じ,zu:ず,ze:ぜ,zo:ぞ,da:だ,de:で,do:ど,ba:ば,bi:び,bu:ぶ,be:べ,bo:ぼ,pa:ぱ,pi:ぴ,pu:ぷ,pe:ぺ,po:ぽ,kya:きゃ,kyu:きゅ,kyo:きょ,sha:しゃ,shu:しゅ,sho:しょ,cha:ちゃ,chu:ちゅ,cho:ちょ,nya:にゃ,nyu:にゅ,nyo:にょ,hya:ひゃ,hyu:ひゅ,hyo:ひょ,mya:みゃ,myu:みゅ,myo:みょ,rya:りゃ,ryu:りゅ,ryo:りょ,gya:ぎゃ,gyu:ぎゅ,gyo:ぎょ,ja:じゃ,ju:じゅ,jo:じょ,bya:びゃ,byu:びゅ,byo:びょ,pya:ぴゃ,pyu:ぴゅ,pyo:ぴょ".split(",").forEach(x=>{const [r,h]=x.split(":");add(r,h)});return t})();
+function romaji2hira(src){
+  let s=String(src||"").toLowerCase().normalize("NFKC")
+    .replace(/\b(station|sta\.?|crossing|intersection|street|st\.|avenue|ave\.?|bridge|exit|park|shrine|temple|hospital|university|univ\.?)\b/g," ")
+    .replace(/ā/g,"aa").replace(/ī/g,"ii").replace(/ū/g,"uu").replace(/ē/g,"ee").replace(/ō/g,"ou").replace(/[\s\-'’.,]/g," ");
+  let out="";
+  for(const w of s.split(/\s+/).filter(Boolean)){let i=0;
+    while(i<w.length){const c=w[i];
+      if(c==="n"&&(i+1===w.length||!/[aiueoy]/.test(w[i+1]))){out+="ん";i++;continue}
+      if(i+1<w.length&&c===w[i+1]&&/[bcdfghjkmpqrstvwxyz]/.test(c)){out+="っ";i++;continue}
+      if(c==="t"&&w.slice(i,i+3)==="tch"){out+="っ";i++;continue}
+      let hit=false;for(const L of [3,2,1]){const k=w.slice(i,i+L);if(R2H[k]){out+=R2H[k];i+=L;hit=true;break}}
+      if(!hit)return ""}}
+  return out;
+}
+function yomiOf(t){
+  t=t||{};const k=t["name:ja-Hira"]||t["name:ja_kana"]||t["name:ja-Hrkt"]||"";
+  const y=kata2hira(String(k||"")).replace(/[\u0000-\u001f]/g,"").replace(/\s+/g,"").slice(0,40);
+  if(y&&/^[ぁ-ゟー・]+$/.test(y))return {y};
+  const r=romaji2hira(t["name:ja-Latn"]||t["name:ja_rm"]||t["name:en"]||"");
+  return r&&r.length>=2?{ys:r.slice(0,40)}:{};
+}
+if(typeof module!=="undefined")Object.assign(module.exports,{kata2hira,romaji2hira,yomiOf});
