@@ -38,6 +38,8 @@ async function tokenizer(){
 }
 // 長音・促音の書き方の違いを無視して比べる（ローマ字は「ō」「ou」「o」の書き分けがまちまちなため）
 const relax=s=>String(s||"").replace(/[ーっ]/g,"").replace(/([おこそとのほもよろをごぞどぼぽょ])[うお]/g,"$1").replace(/([うくすつぬふむゆるぐずづぶぷゅ])う/g,"$1").replace(/([えけせてねへめれげぜでべぺ])い/g,"$1");
+// 漢字1字でも読みがほぼ決まるもの（方角・数字・前・駅）
+const SAFE1=/^[南北東西前駅一二三四五六七八九十〇百]$/;
 // 濁点・半濁点を外す（が→か、ぱ→は）
 const plain=s=>String(s||"").normalize("NFD").replace(/[\u3099\u309a]/g,"").normalize("NFC");
 // 辞書の読み d を、ローマ字の読み r の濁り方に合わせる（伸ばす音は辞書のまま）
@@ -54,8 +56,12 @@ async function addYomi(list){
   list.forEach(o=>{if(o.y||!o.n||o.u)return;
     const tk=t.tokenize(o.n);const r=B.kata2hira(tk.map(x=>x.reading&&x.reading!=="*"?x.reading:x.surface_form).join(""));
     if(!/^[\u3041-\u309f]+$/.test(r))return;
+    // 読みを決めにくい名前：辞書にない語がある／漢字1字の語が漢字のあとに付く（中村＋橋→はし？ばし？、大手＋町→まち？ちょう？）
+    const unknown=tk.some(x=>x.word_type==="UNKNOWN"&&/[\u4e00-\u9fff]/.test(x.surface_form));
+    const risky=tk.some((x,i)=>i>0&&/^[\u4e00-\u9fff]$/.test(x.surface_form)&&!SAFE1.test(x.surface_form)&&/[\u4e00-\u9fff]$/.test(tk[i-1].surface_form));
     if(o.ys&&relax(r)===relax(o.ys)){o.y=r;delete o.ys;shown++}
     else if(o.ys&&relax(plain(r))===relax(plain(o.ys))){o.y=fixVoicing(r,o.ys);delete o.ys;shown++}   // 濁る・濁らないだけの違い
+    else if(!o.ys&&!unknown&&!risky){o.y=r;shown++}                                                       // ローマ字表記がなく、読みを決めやすい名前
     else{o.yk=r.slice(0,40);searchOnly++}});
   console.log("  読み：表示用 "+shown+"件・検索用 "+searchOnly+"件");
   return list;
