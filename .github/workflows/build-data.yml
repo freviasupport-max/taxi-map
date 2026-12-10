@@ -21,6 +21,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
+      - name: 読みの辞書を入れる（交差点・駅のふりがな用。リポジトリには保存しない）
+        run: npm install --no-save --no-package-lock --ignore-scripts kuromoji@0.1.2
+        continue-on-error: true
       - name: データを作る
         run: node scripts/build-data.mjs
       - name: 地図ライブラリを同梱する
@@ -41,5 +44,10 @@ jobs:
             echo "変更なし"
           else
             git commit -m "地図データを更新"
-            git push
+            # 実行中に別の更新（ファイルのアップロードなど）があっても保存できるよう、最新を取り込んでから送る
+            for i in 1 2 3; do
+              git pull --rebase origin "${GITHUB_REF_NAME}" && git push && exit 0
+              echo "保存をやり直します（$i 回目）"; sleep 10
+            done
+            exit 1
           fi
