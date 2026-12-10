@@ -38,7 +38,7 @@ const mapObj=new Proxy({},{get:(t,k)=>{
 const el=()=>new Proxy({style:{},classList:{toggle(){},add(){},remove(){},contains(){return false}},dataset:{}},{get:(t,k)=>k in t?t[k]:(["append","appendChild","setAttribute","addEventListener","querySelectorAll","prepend","after"].includes(k)?(()=>[]):any()),set:(t,k,v)=>{t[k]=v;return true}});
 const ctx={window:any(),navigator:{clipboard:any()},localStorage:{getItem:()=>null,setItem(){}},fetch:()=>Promise.reject(new Error("offline")),
   maplibregl:{Map:function(){return mapObj},GeolocateControl:function(){return any()},NavigationControl:function(){return any()},Popup:function(){return any()},LngLatBounds:function(){return any()}},
-  document:{createElement:()=>el(),getElementById:()=>el(),body:el(),documentElement:el(),querySelectorAll:()=>[]},location:{hash:"",protocol:"http:"},
+  document:{createElement:()=>el(),getElementById:()=>el(),body:el(),documentElement:el(),querySelectorAll:()=>[],querySelector:()=>el()},location:{hash:"",protocol:"http:"},
   console,setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},Promise,URL,Blob:function(){},Event:function(){},Date,Math,JSON};
 vm.createContext(ctx);
 try{vm.runInContext(src,ctx,{filename:"index.html"});ok("ページを開いたとき")}catch(e){fail("ページを開いたとき: "+e.message)}
