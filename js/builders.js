@@ -405,3 +405,29 @@ function yomiOf(t){
   return r&&r.length>=2?{ys:r.slice(0,40)}:{};
 }
 if(typeof module!=="undefined")Object.assign(module.exports,{kata2hira,romaji2hira,yomiOf});
+
+// ---- ホテル（OpenStreetMap の tourism=hotel）。観光客・出張客が多い所を選ぶ：有名（wikidata）・チェーン・星3以上・客室80以上 ----
+const HOTEL_CHAIN=/hilton|ヒルトン|conrad|コンラッド|marriott|マリオット|ritz|リッツ|courtyard|コートヤード|moxy|モクシー|westin|ウェスティン|sheraton|シェラトン|aloft|アロフト|w tokyo|edition|エディション|hyatt|ハイアット|andaz|アンダーズ|intercontinental|インターコンチネンタル|holiday inn|ホリデイ|crowne|クラウンプラザ|kimpton|キンプトン|ihg|four seasons|フォーシーズンズ|peninsula|ペニンシュラ|mandarin|マンダリン|shangri|シャングリ|aman|アマン|bulgari|ブルガリ|janu|ジャヌ|park hyatt|ibis|イビス|mercure|メルキュール|novotel|ノボテル|sofitel|ソフィテル|pullman|プルマン|swissotel|millennium|ミレニアム|prince|プリンス|okura|オークラ|otani|オータニ|imperial|帝国ホテル|tokyu|東急|mitsui garden|三井ガーデン|sequence|シークエンス|royal park|ロイヤルパーク|the gate|ゲートホテル|gracery|グレイスリー|washington|ワシントン|keio|京王|odakyu|小田急|sotetsu|相鉄|fresa|フレッサ|villa fontaine|ヴィラフォンテーヌ|richmond|リッチモンド|daiwa roynet|ダイワロイネット|dormy|ドーミーイン|apa|アパホテル|toyoko|東横イン|super hotel|スーパーホテル|sunroute|サンルート|mets|メッツ|jr東日本ホテル|nikko|ニッコー|日航|ana |ａｎａ|全日空|unizo|ユニゾ|candeo|カンデオ|monterey|モントレ|remm|レム|hotel gracery|tokyo dome hotel|東京ドームホテル|shiba park|芝パーク|onsen|万葉倶楽部|onyado|御宿|hoshinoya|星のや|omo|ＯＭＯ|citadines|シタディーン|oakwood|オークウッド|mimaru|ミマル|nohga|ノーガ|hulic|ヒューリック|keikyu|京急|tobu|東武|seibu|西武|via inn|ヴィアイン|vessel|ベッセル|resol|リソル|solaria|ソラリア|strings|ストリングス|hotel ryumeikan|龍名館|gajoen|雅叙園|chinzanso|椿山荘|new otani|metropolitan|メトロポリタン|kadoya|ホテルフクラシア|grand|グランド/i;
+const HOTEL_SKIP=/ラブホ|レジャーホテル|カプセル|capsule|ホステル|hostel|ゲストハウス|guest ?house|ネットカフェ/i;
+function buildHotels(els){
+  const out=[];
+  (els||[]).forEach(e=>{
+    const t=e.tags||{};if(t.love_hotel||t.amenity==="love_hotel"||t.hotel==="love"||t.access==="private")return;
+    const n=String(t["name:ja"]||t.name||"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,50);if(!n)return;
+    const en=String(t["name:en"]||(t.name&&t.name!==n?t.name:"")||"").replace(/[\u0000-\u001f]/g,"").trim().slice(0,60);
+    const all=n+" "+(t.name||"")+" "+en+" "+(t.brand||"")+" "+(t.operator||"");
+    if(HOTEL_SKIP.test(all))return;
+    const stars=parseFloat(t.stars),rooms=parseInt(t.rooms,10);
+    const ok=t.wikidata||t["brand:wikidata"]||t["operator:wikidata"]||t.brand||(stars>=3)||(rooms>=80)||HOTEL_CHAIN.test(all);
+    if(!ok)return;
+    const lat=e.lat!=null?e.lat:(e.center&&e.center.lat),lng=e.lon!=null?e.lon:(e.center&&e.center.lon);if(lat==null)return;
+    const o={n,lat:+(+lat).toFixed(6),lng:+(+lng).toFixed(6)};
+    if(en&&en!==n)o.e=en;
+    const a=corpAddr(t);if(a)o.a=a;
+    if(out.some(x=>(x.n===o.n&&km(x,o)<0.2)||km(x,o)<0.02))return;
+    out.push(o);
+  });
+  return out;
+}
+QUERIES.hotels=`[out:json][timeout:120];nwr[tourism=hotel][name](${CORP_BB.join(",")});out center tags;`;
+if(typeof module!=="undefined")Object.assign(module.exports,{buildHotels,HOTEL_CHAIN});
