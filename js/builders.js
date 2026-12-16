@@ -431,3 +431,47 @@ function buildHotels(els){
 }
 QUERIES.hotels=`[out:json][timeout:120];nwr[tourism=hotel][name](${CORP_BB.join(",")});out center tags;`;
 if(typeof module!=="undefined")Object.assign(module.exports,{buildHotels,HOTEL_CHAIN});
+
+// ---- 右折：右折禁止（OpenStreetMap の type=restriction）と右折専用レーン（turn:lanes） ----
+// 1件 = {lat,lng（交差点の手前）, h（進む向き：北から時計回りの度）, k:"nr"=右折できない / "ln"=右折専用レーン, o:直進のみ等, c:時間などの条件, n:右折レーン数}
+function turnBear(a,b){const kx=Math.cos(a.lat*Math.PI/180);return Math.atan2((b.lng-a.lng)*kx,b.lat-a.lat)*180/Math.PI}
+function turnBack(v,from,m){ // v から from の方へ m メートル戻った点
+  const kx=111320*Math.cos(v.lat*Math.PI/180),ky=110570,dx=(from.lng-v.lng)*kx,dy=(from.lat-v.lat)*ky,d=Math.hypot(dx,dy)||1,mm=Math.min(m,d*0.6);
+  return {lat:v.lat+dy/d*mm/ky,lng:v.lng+dx/d*mm/kx}}
+function buildTurnRestr(els){
+  const N=new Map(),W=new Map(),out=[],seen=new Set();
+  (els||[]).forEach(e=>{if(e.type==="node")N.set(e.id,{lat:e.lat,lng:e.lon});else if(e.type==="way")W.set(e.id,e.nodes||[])});
+  (els||[]).forEach(e=>{
+    if(e.type!=="relation")return;const t=e.tags||{};
+    let r=t.restriction||"",c="";
+    if(!r&&t["restriction:conditional"]){const m=String(t["restriction:conditional"]).match(/^\s*([a-z_]+)\s*@\s*\(?([^)]*)\)?/);if(m){r=m[1];c=m[2].trim()}}
+    if(!/^(no_right_turn|only_straight_on|only_left_turn)$/.test(r))return;
+    if(!c&&(t.hour_on||t.day_on))c=[t.day_on&&t.day_off?t.day_on+"-"+t.day_off:t.day_on||"",t.hour_on&&t.hour_off?t.hour_on+"-"+t.hour_off:""].filter(Boolean).join(" ");
+    const ms=e.members||[],via=ms.find(m=>m.role==="via"&&m.type==="node"),from=ms.find(m=>m.role==="from"&&m.type==="way");if(!via||!from)return;
+    const v=N.get(via.ref),wn=W.get(from.ref);if(!v||!wn)return;const i=wn.indexOf(via.ref);if(i<0)return;
+    const nb=N.get(i>0?wn[i-1]:wn[i+1]);if(!nb)return;
+    const key=via.ref+"_"+from.ref;if(seen.has(key))return;seen.add(key);
+    const p=turnBack(v,nb,14),o={lat:+p.lat.toFixed(6),lng:+p.lng.toFixed(6),h:Math.round(turnBear(nb,v)),k:"nr"};
+    if(r!=="no_right_turn")o.o=r==="only_straight_on"?"直進のみ":"左折のみ";
+    if(c)o.c=String(c).slice(0,40);
+    if(t.except)o.x=String(t.except).slice(0,30);
+    out.push(o)});
+  return out}
+function buildTurnLanes(els){
+  const out=[];
+  (els||[]).forEach(e=>{
+    if(e.type!=="way"||!Array.isArray(e.geometry)||e.geometry.length<2)return;const t=e.tags||{};
+    const g=e.geometry.map(q=>({lat:q.lat,lng:q.lon}));
+    const use=[];
+    const ow=t.oneway==="yes"||t.oneway==="1"||t.junction==="roundabout"?1:t.oneway==="-1"?-1:0;
+    if(t["turn:lanes"]&&ow)use.push([t["turn:lanes"],ow===1?g:g.slice().reverse()]);
+    if(t["turn:lanes:forward"])use.push([t["turn:lanes:forward"],g]);
+    if(t["turn:lanes:backward"])use.push([t["turn:lanes:backward"],g.slice().reverse()]);
+    use.forEach(([tl,seq])=>{
+      const n=String(tl).split("|").filter(x=>/^(slight_)?right$/.test(x.trim())).length;if(!n)return;
+      const v=seq[seq.length-1],pr=seq[seq.length-2],p=turnBack(v,pr,22);
+      out.push({lat:+p.lat.toFixed(6),lng:+p.lng.toFixed(6),h:Math.round(turnBear(pr,v)),k:"ln",n})})});
+  return out}
+QUERIES.turns=`[out:json][timeout:180];rel[type=restriction][~"^restriction(:conditional)?$"~"no_right_turn|only_straight_on|only_left_turn"](${CORP_BB.join(",")});out body;>;out skel qt;`;
+QUERIES.lanes=`[out:json][timeout:180];way[highway~"^(trunk|primary|secondary|tertiary)$"][~"^turn:lanes"~"right"](${CORP_BB.join(",")});out tags geom;`;
+if(typeof module!=="undefined")Object.assign(module.exports,{buildTurnRestr,buildTurnLanes});
