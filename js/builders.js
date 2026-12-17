@@ -264,16 +264,16 @@ if(typeof module!=="undefined")Object.assign(module.exports,{buildXing,xingQuery
 // 入口＝一般道からランプ（motorway_link）が始まる地点、出口＝ランプが一般道に降りきる地点。
 // ランプをたどって、どの高速（名前・路線番号）につながるか、行き先（destination）も拾う。
 const RAMP_BB=[35.40,139.35,35.95,140.05];
-const rampQuery=bb=>`[out:json][timeout:170];(way[highway~"^motorway(_link)?$"](${bb.join(",")});node[barrier=toll_booth][name](${bb.join(",")});node[highway=motorway_junction][name](${bb.join(",")}););out body geom qt;`;
+const rampQuery=bb=>`[out:json][timeout:170];(way[highway~"^motorway(_link)?$"](${bb.join(",")});node[barrier=toll_booth][name](${bb.join(",")});node[highway=motorway_junction](${bb.join(",")}););out body geom qt;`;
 const cleanNm=v=>String(v||"").replace(/[\u0000-\u001f]/g,"").trim();
 const rampBase=n=>cleanNm(n).replace(/\s*[\(（].*?[\)）]\s*/g,"").replace(/(上り|下り|内回り|外回り)?(入口|出口)(料金所)?$|料金所$|(IC|インターチェンジ)$/,"").trim();
 const shortRoad=t=>{const n=cleanNm(t["name:ja"]||t.name);const ref=cleanNm(t.ref);
   if(n)return n.replace(/^首都高速道路?/,"首都高").replace(/^首都高速/,"首都高").slice(0,24);return ref?ref.slice(0,10):""};
 function buildRamps(els){
-  const ways=new Map(),named=[];
+  const ways=new Map(),named=[],J=new Map();
   (els||[]).forEach(e=>{
     if(e.type==="way"&&Array.isArray(e.nodes)&&Array.isArray(e.geometry)&&e.nodes.length===e.geometry.length)ways.set(e.id,e);
-    else if(e.type==="node"&&isFinite(e.lat)&&isFinite(e.lon)){const t=e.tags||{};const n=rampBase(t["name:ja"]||t.name);
+    else if(e.type==="node"&&isFinite(e.lat)&&isFinite(e.lon)){const t=e.tags||{};if(t.highway==="motorway_junction")J.set(e.id,t);const n=rampBase(t["name:ja"]||t.name);
       if(n&&!/JCT|ジャンクション|本線|PA$|SA$|パーキング|バス/.test(cleanNm(t.name)))named.push({n,lat:e.lat,lng:e.lon,toll:t.barrier==="toll_booth"})}
   });
   const pos=new Map(),MW=new Map(),starts=new Map(),ends=new Map(),links=[];
@@ -290,6 +290,8 @@ function buildRamps(els){
       const t=L.t;const nm=rampBase(t["name:ja"]||t.name);if(nm)info.names.push(nm);
       cleanNm(t.destination).split(";").forEach(d=>{d=d.trim();if(d&&info.dest.size<3)info.dest.add(d.slice(0,12))});
       const nx=fwd?L.ns[L.ns.length-1]:L.ns[0];
+      // 出口の分かれ目（motorway_junction）の「行き先」（exit_to）も拾う
+      const jt=J.get(nx);if(jt)cleanNm(jt["exit_to:ja"]||jt.exit_to||jt.destination).split(/[;；]/).forEach(d=>{d=d.trim();if(d&&info.dest.size<3)info.dest.add(d.slice(0,12))});
       if(MW.has(nx)){const r=shortRoad(MW.get(nx));if(r)info.roads.add(r);continue}
       (fwd?starts:ends).get(nx)?.forEach(x=>q.push(x));
       L.ns.forEach(id=>{if(MW.has(id)){const r=shortRoad(MW.get(id));if(r)info.roads.add(r)}});
