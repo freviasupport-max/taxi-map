@@ -285,17 +285,22 @@ function buildRamps(els){
     (ends.get(ns[ns.length-1])||ends.set(ns[ns.length-1],[]).get(ns[ns.length-1])).push(L)});
   // ランプを一方向にたどって、名前・行き先・つながる高速を集める
   function walk(first,fwd){
-    const seen=new Set(),q=first.slice(),info={names:[],dest:new Set(),roads:new Set()};let steps=0;
+    const seen=new Set(),q=first.slice(),info={names:[],dest:new Set(),roads:new Set()};let steps=0,jdest=[];
+    // 出口（fwd=false）は、降り口にいちばん近いランプの行き先だけを使う。
+    // 上り・下りの出口が途中で合流していると、共通部分の「所沢・さいたま」のような行き先が両方に付いてしまうため。
+    let gotNear=false;
     while(q.length&&steps++<60){const L=q.shift();if(seen.has(L))continue;seen.add(L);
       const t=L.t;const nm=rampBase(t["name:ja"]||t.name);if(nm)info.names.push(nm);
-      cleanNm(t.destination).split(";").forEach(d=>{d=d.trim();if(d&&info.dest.size<3)info.dest.add(d.slice(0,12))});
+      const ds=cleanNm(t["destination:ja"]||t.destination).split(/[;；]/).map(d=>d.trim()).filter(Boolean);
+      if(ds.length&&(fwd||!gotNear)){ds.forEach(d=>{if(info.dest.size<3)info.dest.add(d.slice(0,12))});if(!fwd)gotNear=true}
       const nx=fwd?L.ns[L.ns.length-1]:L.ns[0];
       // 出口の分かれ目（motorway_junction）の「行き先」（exit_to）も拾う
-      const jt=J.get(nx);if(jt)cleanNm(jt["exit_to:ja"]||jt.exit_to||jt.destination).split(/[;；]/).forEach(d=>{d=d.trim();if(d&&info.dest.size<3)info.dest.add(d.slice(0,12))});
+      const jt=J.get(nx);if(jt)cleanNm(jt["exit_to:ja"]||jt.exit_to||jt.destination).split(/[;；]/).forEach(d=>{d=d.trim();if(d)jdest.push(d.slice(0,12))});
       if(MW.has(nx)){const r=shortRoad(MW.get(nx));if(r)info.roads.add(r);continue}
       (fwd?starts:ends).get(nx)?.forEach(x=>q.push(x));
       L.ns.forEach(id=>{if(MW.has(id)){const r=shortRoad(MW.get(id));if(r)info.roads.add(r)}});
     }
+    if(!info.dest.size)jdest.slice(0,3).forEach(d=>info.dest.add(d));   // ランプに行き先がなければ、分かれ目の行き先を使う
     return info;
   }
   const out=[];
