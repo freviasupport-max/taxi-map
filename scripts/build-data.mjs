@@ -66,6 +66,45 @@ async function addYomi(list){
   console.log("  読み：表示用 "+shown+"件・検索用 "+searchOnly+"件");
   return list;
 }
+// ---- 町名の読み（日本郵便「郵便番号データ」UTF-8版。日本郵便は著作権を主張せず、自由に配布してよいとしている） ----
+// 交差点名の多くは「町名＋丁目＋南・入口など」なので、町名の部分をこの正式な読みで置きかえる
+const KEN_URLS=["https://www.post.japanpost.jp/zipcode/dl/utf/zip/utf_ken_all.zip","https://www.post.japanpost.jp/service/search/zipcode/download/utf/zip/utf_ken_all.zip"];
+const KEN_PREF=new Set(["東京都","埼玉県","神奈川県","千葉県"]);
+async function kenDict(){
+  const {execSync}=await import("node:child_process");
+  for(const u of KEN_URLS){try{
+    const r=await fetch(u,{headers:{"User-Agent":UA}});if(!r.ok)continue;const buf=Buffer.from(await r.arrayBuffer());if(buf.length<100000)continue;
+    writeFileSync("/tmp/ken.zip",buf);const txt=execSync("unzip -p /tmp/ken.zip",{maxBuffer:64*1024*1024}).toString("utf8");
+    const M=new Map();let n=0;
+    const add=(k,v)=>{if(!k||!v||!/[\u4e00-\u9fff]/.test(k))return;let s2=M.get(k);if(!s2)M.set(k,s2=new Set());s2.add(v)};
+    txt.split(/\r?\n/).forEach(line=>{const c=line.split(",").map(x=>x.replace(/^"|"$/g,""));if(c.length<9||!KEN_PREF.has(c[6]))return;
+      const clean=x=>String(x).replace(/（.*$|\(.*$/,"").replace(/^大字/,"").replace(/^オオアザ/,"").trim();
+      let kn=clean(c[8]),kk=clean(c[5]);if(!kn||/以下に掲載がない場合|の次に番地がくる場合|一円/.test(c[8]))return;
+      const hk=B.kata2hira(kk).replace(/\s/g,"");if(!/^[\u3041-\u309fー]+$/.test(hk))return;
+      add(kn,hk);n++;
+      const ck=B.kata2hira(clean(c[4])),cn=clean(c[7]);if(/^[\u3041-\u309fー]+$/.test(ck)){add(cn,ck);const m=cn.match(/^(.+?)(区|市|町|村)$/),mk=ck.match(/^(.+?)(く|し|まち|ちょう|むら|そん)$/);if(m&&mk)add(m[1],mk[1])}});
+    const D=new Map();M.forEach((v,k)=>{if(v.size===1)D.set(k,[...v][0])});   // 同じ漢字で読みが分かれる町名は使わない
+    console.log("  郵便番号データ：町名の読み "+D.size+"件（"+n+"行）");return D}catch(e){console.log("  郵便番号データの取得に失敗："+e.message)}}
+  return null}
+const KSUF=(()=>{const CH=["いっちょうめ","にちょうめ","さんちょうめ","よんちょうめ","ごちょうめ","ろくちょうめ","ななちょうめ","はっちょうめ","きゅうちょうめ","じゅっちょうめ"],a=[];
+  [..."一二三四五六七八九十"].forEach((k,i)=>a.push([k+"丁目",CH[i]]));for(let i=1;i<=9;i++)a.push([i+"丁目",CH[i-1]],[String.fromCharCode(0xFF10+i)+"丁目",CH[i-1]]);
+  [["交番前","こうばんまえ"],["交番","こうばん"],["駅入口","えきいりぐち"],["駅北口","えききたぐち"],["駅南口","えきみなみぐち"],["駅東口","えきひがしぐち"],["駅西口","えきにしぐち"],["駅前","えきまえ"],
+   ["入口","いりぐち"],["北口","きたぐち"],["南口","みなみぐち"],["東口","ひがしぐち"],["西口","にしぐち"],["交差点","こうさてん"],["小学校","しょうがっこう"],["中学校","ちゅうがっこう"],
+   ["郵便局","ゆうびんきょく"],["消防署","しょうぼうしょ"],["警察署","けいさつしょ"],["区役所","くやくしょ"],["市役所","しやくしょ"],["公園","こうえん"],["団地","だんち"],["陸橋","りっきょう"],["歩道橋","ほどうきょう"],
+   ["中央","ちゅうおう"],["前","まえ"],["南","みなみ"],["北","きた"],["東","ひがし"],["西","にし"]].forEach(x=>a.push(x));
+  return a.sort((p,q)=>q[0].length-p[0].length)})();
+function kenYomi(n,D,keys){ // 先頭の町名（いちばん長く一致するもの）＋あとは決まった言葉だけ、のときだけ読みを作る
+  n=String(n).replace(/\s/g,"");const par=n.match(/[（(]([東西南北])[)）]$/);if(par)n=n.replace(/[（(][東西南北][)）]$/,"");
+  for(const k of keys){if(!n.startsWith(k))continue;let rest=n.slice(k.length),tail="";
+    while(rest){const s2=KSUF.find(([w])=>rest.startsWith(w));if(!s2)break;tail+=s2[1];rest=rest.slice(s2[0].length)}
+    if(rest)continue;if(k.length<2&&!tail)continue;
+    return D.get(k)+tail+(par?"（"+{"東":"ひがし","西":"にし","南":"みなみ","北":"きた"}[par[1]]+"）":"")}
+  return null}
+async function kenFix(list){
+  const D=await kenDict();if(!D)return list;const keys=[...D.keys()].filter(k=>k.length>=2).sort((a,b)=>b.length-a.length);let fixed=0,added=0;
+  list.forEach(o=>{if(!o.n||o.u)return;const r=kenYomi(o.n,D,keys);if(!r)return;
+    if(o.y&&o.y!==r){if(!o.ys)o.ys=o.y;fixed++}else if(!o.y)added++;o.y=r.slice(0,40);delete o.yk});
+  console.log("  町名の正式な読みで：直した "+fixed+"件・新しく付けた "+added+"件");return list}
 mkdirSync("data",{recursive:true});
 const save=(name,obj)=>{writeFileSync("data/"+name+".json",JSON.stringify(obj));console.log("  保存: data/"+name+".json");};
 const counts={};let ok=0;
@@ -89,7 +128,7 @@ const jobs=[
   ["xing", async()=>{ // 範囲が広いので4つに分けて取得し、最後にまとめて整える
     const [S,W,N,E]=B.XING_BB,my=(S+N)/2,mx=(W+E)/2;let els=[];
     for(const bb of [[S,W,my,mx],[S,mx,my,E],[my,W,N,mx],[my,mx,N,E]]){els=els.concat(await overpass(B.xingQuery(bb,170)));await sleep(10000)}
-    const d=await addYomi(B.buildXing(els));return d.length>1000?{d}:null}],
+    const d=await kenFix(await addYomi(B.buildXing(els)));return d.length>1000?{d}:null}],
   ["toll", async()=>{const d=B.buildToll(await overpass(B.QUERIES.toll));return d.length>300?{d}:null}],
   ["roads", async()=>{const d=B.buildRoads(await overpass(B.QUERIES.roads));return d.length>500?{d}:null}],
   ["toilets",async()=>{const d=(await overpass(B.QUERIES.toilets)).map(B.cleanToilet).filter(Boolean);return d.length>100?{bb:B.TOILET_BB,d}:null}],
