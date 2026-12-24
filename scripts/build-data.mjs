@@ -124,6 +124,7 @@ const jobs=[
   ["corp", async()=>{const d=B.buildCorp(await overpass(B.QUERIES.corp));return d.length>200?{d}:null}],
   ["turns", async()=>{const a=B.buildTurnRestr(await overpass(B.QUERIES.turns));let b=[];try{b=B.buildTurnLanes(await overpass(B.QUERIES.lanes))}catch(e){console.log("右折レーン：取得できませんでした",e.message)}
     console.log("右折：右折できない所 "+a.length+"件・右折専用レーン "+b.length+"件");const d=[...a,...b];return d.length>20?{d}:null}],
+  ["nostop",async()=>{const d=B.buildNoStop(await overpass(B.QUERIES.nostop));console.log("終日駐停車禁止："+d.length+"本");return {d}}],
   ["hotels",async()=>{const d=B.buildHotels(await overpass(B.QUERIES.hotels));return d.length>50?{d}:null}],
   ["xing", async()=>{ // 範囲が広いので4つに分けて取得し、最後にまとめて整える
     const [S,W,N,E]=B.XING_BB,my=(S+N)/2,mx=(W+E)/2;let els=[];

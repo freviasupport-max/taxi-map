@@ -482,3 +482,27 @@ function buildTurnLanes(els){
 QUERIES.turns=`[out:json][timeout:180];rel[type=restriction][~"^restriction(:conditional)?$"~"no_right_turn|only_straight_on|only_left_turn"](${CORP_BB.join(",")});out body;>;out skel qt;`;
 QUERIES.lanes=`[out:json][timeout:180];way[highway~"^(trunk|primary|secondary|tertiary)$"][~"^turn:lanes"~"right"](${CORP_BB.join(",")});out tags geom;`;
 if(typeof module!=="undefined")Object.assign(module.exports,{buildTurnRestr,buildTurnLanes});
+
+// ---- 終日の駐停車禁止（OpenStreetMapで道路に登録されているもの）----
+// s＝どちら側か（b両側・l左・r右）、n＝道路名、g＝座標を平らに並べたもの
+const NOSTOP_BB=[35.52,139.53,35.82,139.93];
+function nostopSide(t){
+  const v=(k)=>String(t[k]||"");const side={};
+  ["both","left","right"].forEach(sd=>{
+    const cond=t["parking:"+sd+":restriction:conditional"]||t["parking:condition:"+sd+":conditional"]||"";
+    const ns=/no_stopping/.test(v("parking:lane:"+sd))||/no_stopping/.test(v("parking:condition:"+sd))||/no_stopping/.test(v("parking:"+sd+":restriction"));
+    if(ns&&!cond)side[sd]=1});
+  return side.both||(side.left&&side.right)?"b":side.left?"l":side.right?"r":"";
+}
+function buildNoStop(els){
+  const out=[];
+  (els||[]).forEach(e=>{if(e.type!=="way"||!Array.isArray(e.geometry))return;const t=e.tags||{};if(!t.highway)return;
+    const sd=nostopSide(t);if(!sd)return;
+    const g=e.geometry.filter(p=>p&&isFinite(p.lat)&&isFinite(p.lon)).map(p=>[p.lon,p.lat]);if(g.length<2)return;
+    const s=simplifyLine(g,0.00002).map(p=>[+p[0].toFixed(5),+p[1].toFixed(5)]);
+    const n=String(t["name:ja"]||t.name||"").replace(/[\u0000-\u001f]/g,"").slice(0,30);
+    out.push({s:sd,n,g:s.flat()})});
+  return out;
+}
+QUERIES.nostop=`[out:json][timeout:170];(way[highway][~"^parking:(lane:)?(both|left|right)(:restriction)?$"~"no_stopping"](${NOSTOP_BB.join(",")});way[highway][~"^parking:condition:(both|left|right)$"~"no_stopping"](${NOSTOP_BB.join(",")}););out tags geom qt;`;
+if(typeof module!=="undefined")Object.assign(module.exports,{buildNoStop,NOSTOP_BB});
