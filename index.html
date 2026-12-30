@@ -15,7 +15,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="施設マップ">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="lib/maplibre-gl.css" onerror="this.onerror=null;this.crossOrigin='anonymous';this.href='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'">
 <script src="lib/maplibre-gl.js"></script>
 <script>if(!window.maplibregl)document.write('<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin="anonymous"><\/script>')</script>
@@ -279,7 +279,7 @@ html.night .xpanel .xr .xt small,html.night .xpanel .xr .xd{color:#cbd5e1}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
-const VERSION = "2026-12-30 v133";
+const VERSION = "2026-12-30 v134";
 // iPhoneのホーム画面アプリで、キーボードを出したあとなどに画面の高さが縮んだままになる不具合への対策：
 // 画面いっぱいの要素（地図）を一瞬だけ非表示→表示に戻すと、正しい高さに戻ることがある
 const IOS_SA=window.navigator.standalone===true;
@@ -1135,10 +1135,10 @@ map.on("load",()=>{
   map.on("click","fac",e=>{if(addMode)return;const f=e.features[0];if(f)select(f.properties.i)});
   // 交差点の名前：大（国道・主要道どうし）は赤で大きく、中（主要道×都道など）はオレンジ、その他は灰色で大きく拡大したときだけ
   map.addSource("xing",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
-  map.addLayer({id:"xing-c2",type:"circle",source:"xing",minzoom:13.5,filter:["==",["get","d"],2],
+  map.addLayer({id:"xing-c2",type:"circle",source:"xing",minzoom:12.5,filter:["==",["get","d"],2],
     paint:{"circle-radius":["interpolate",["linear"],["zoom"],14.5,3,18,5],"circle-color":"#1d4ed8","circle-stroke-color":"#fff","circle-stroke-width":1.5}},"fac");
-  map.addLayer({id:"xing-c3",type:"circle",source:"xing",minzoom:12,filter:["==",["get","d"],3],
-    paint:{"circle-radius":["interpolate",["linear"],["zoom"],12.5,3.5,18,7],"circle-color":"#dc2626","circle-stroke-color":"#fff","circle-stroke-width":2}},"fac");
+  map.addLayer({id:"xing-c3",type:"circle",source:"xing",minzoom:10,filter:["==",["get","d"],3],
+    paint:{"circle-radius":["interpolate",["linear"],["zoom"],10,2.5,12.5,3.5,18,7],"circle-color":"#dc2626","circle-stroke-color":"#fff","circle-stroke-width":2}},"fac");
   // 交差点名の標識ふうの四角い板（文字の長さに合わせて伸びる画像を作る）
   const mkSign=(id,fill,edge,edgeW,outer)=>{const R=2,W=40,c=document.createElement("canvas");c.width=c.height=W;const g=c.getContext("2d");
     const rr=(x,y,w,h,r)=>{g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()};
@@ -1155,7 +1155,7 @@ map.on("load",()=>{
       "text-variable-anchor":["bottom-left","bottom-right","top-left","top-right"],"text-radial-offset":r===3?1:0.8,"text-justify":"auto",
       "text-padding":4,"icon-padding":2,"symbol-sort-key":4-r},
     paint:{"text-color":col}},"fac");
-  xT(1,15,10.5,"#1e40af");xT(2,13.5,11.5,"#ffffff");xT(3,12,13,"#ffffff");
+  xT(1,15,10.5,"#1e40af");xT(2,12.5,11,"#ffffff");xT(3,10.5,11.5,"#ffffff");
   ["xing-t3","xing-t2","xing-t1","xing-c3","xing-c2"].forEach(l=>{
     map.on("click",l,e=>{if(addMode)return;
       const f=e.features[0];if(!f)return;xingSheet(f.properties.k)});
@@ -3763,6 +3763,26 @@ let antI=0;setInterval(()=>{if(!CUR_ON||document.visibilityState!=="visible"||!m
   try{["cur-line","cur-line2"].forEach(l=>map.setPaintProperty(l,"line-dasharray",ANT[antI]));["cur-glow","cur-glow2"].forEach(l=>map.setPaintProperty(l,"line-opacity",op))}catch(e){}},90);
 const shortRd=t=>{t=String(t||"");return t.length>8?t.slice(0,7)+"…":t};
 const distTx=m=>m<1000?(Math.round(m/10)*10)+"m":(m/1000).toFixed(1)+"km";
+/* 道路を選んだら、その道路の交差点を道に沿った順に一覧（道路名→交差点の順で探せるように） */
+async function showRoadXings(o){
+  if(!XING.loaded){try{await loadXing()}catch(e){}}
+  const nm=o.n;let list=(XING.all||[]).filter(x=>!x.u&&Array.isArray(x.w)&&x.w.includes(nm));
+  if(o.b){const [s2,w2,n2,e2]=o.b,m=0.01;list=list.filter(x=>x.lat>s2-m&&x.lat<n2+m&&x.lng>w2-m&&x.lng<e2+m)}
+  sheet.classList.remove("min");sheet.innerHTML="";
+  const h=document.createElement("div");h.className="sh";const t=document.createElement("h2");t.textContent="🚥 "+nm+" の交差点（"+list.length+"）";
+  const x=document.createElement("button");x.className="x";x.type="button";x.textContent="✕";x.setAttribute("aria-label","閉じる");x.onclick=closeSheet;h.append(t,x);sheet.append(h);
+  if(!list.length){const n=document.createElement("div");n.className="note";n.textContent="この道路の名前の付いた交差点が見つかりませんでした。";sheet.append(n);sheet.hidden=false;return}
+  // 道の向き（交差点の広がりの長い方）に沿って並べる。南北に長ければ北から、東西に長ければ西から
+  let la0=90,la1=-90,lo0=180,lo1=-180;list.forEach(z=>{la0=Math.min(la0,z.lat);la1=Math.max(la1,z.lat);lo0=Math.min(lo0,z.lng);lo1=Math.max(lo1,z.lng)});
+  const ns=(la1-la0)>=(lo1-lo0)*Math.cos(35.7*Math.PI/180);list.sort((a,b)=>ns?b.lat-a.lat:a.lng-b.lng);
+  const hint=document.createElement("div");hint.className="meta";hint.textContent=ns?"北から南の順":"西から東の順";sheet.append(hint);
+  const box=document.createElement("div");box.style.cssText="display:flex;flex-direction:column;gap:5px";
+  list.slice(0,200).forEach(z=>{const b=document.createElement("button");b.type="button";b.className="rbtn";b.style.cssText="text-align:left;display:flex;gap:8px;align-items:center";
+    const dot=document.createElement("span");dot.style.cssText="flex:none;width:10px;height:10px;border-radius:50%;background:"+(z.d===3?"#dc2626":z.d===2?"#1d4ed8":"#94a3b8");
+    const tx=document.createElement("span");tx.style.cssText="flex:1;min-width:0";const b1=document.createElement("b");b1.textContent=z.n;
+    const sm=document.createElement("small");sm.style.cssText="display:block;color:#64748b";sm.textContent=(z.y?z.y+" · ":"")+z.w.filter(w=>w!==nm).slice(0,2).join("・")+(me?" · "+(km(me,z)<1?Math.round(km(me,z)*1000)+"m":km(me,z).toFixed(1)+"km"):"");
+    tx.append(b1,sm);b.append(dot,tx);b.onclick=()=>{sheet.classList.add("min");map.flyTo({center:[z.lng,z.lat],zoom:Math.max(map.getZoom(),16.5)});toast("🚥 "+z.n+(z.y?"（"+z.y+"）":""))};box.append(b)});
+  sheet.append(box);sheet.style.maxHeight="60vh";sheet.style.overflow="auto";sheet.hidden=false}
 function crossNext(p,name,hd){
   const r=crossingsAhead(p,name,hd,false,10);if(!r)return null;
   // 交点を交差点ごと（前後30m以内）にまとめ、左右それぞれの道の名前を集める
@@ -4596,7 +4616,7 @@ function pickMatch(arr,fields,t){
 const q=document.getElementById("q"),res=document.getElementById("results");
 // 検索：結果を「交差点・駅・施設・道路」などに分け、上のタブで切り替え（すべて＝交差点を先頭に）。ひらがなでも探せる
 let SRCH_TAB=(()=>{try{return localStorage.getItem("tm_srch_tab")||"all"}catch(e){return "all"}})();
-const SRCH_G=[["all","すべて"],["xing","🚥 交差点"],["stn","🚉 駅"],["fac","🏢 施設"],["road","🛣️ 道路"]];
+const SRCH_G=[["all","すべて"],["road","🛣️ 道路"],["xing","🚥 交差点"],["stn","🚉 駅"],["fac","🏢 施設"]];
 q.addEventListener("input",()=>{
   const t=norm(q.value);res.innerHTML="";
   if(!t){res.hidden=true;return}
@@ -4640,7 +4660,7 @@ q.addEventListener("input",()=>{
     const byRef=list.map((o,k)=>k).filter(k=>{const o=list[k];return o.r&&/^\d+$/.test(tn)&&o.r.split(/[;,]/).includes(tn)&&/国道/.test(q.value)});
     byDist(byRef.length?byRef:pickMatch(list,o=>o.n+"|"+(ROAD_Y.get(o.n)||""),t),k=>list[k]).slice(0,8).forEach(k=>{const o=list[k];
       const wd=AREA.list&&AREA.list.length?(AREA.list.find(x=>inRings([o.lng,o.lat],x.rings))||{}).n:"";
-      item("road","🛣️",o.n+(o.r?"（国道"+o.r+"号）":""),"道路"+(wd?" · "+wd:"")+dist(o),()=>{closeSheet();showRoad(o)})});
+      item("road","🛣️",o.n+(o.r?"（国道"+o.r+"号）":""),"道路"+(wd?" · "+wd:"")+dist(o),()=>{closeSheet();showRoad(o);setTimeout(()=>showRoadXings(o),700)})});
   }
   // 抜け道（端末の中だけのデータ）
   if(NUKE.length&&t.length>=2)byDist(pickMatch(NUKE,o=>o.n+"|"+o.sec+"|"+o.x,t),k=>NUKE[k]).slice(0,5).forEach(k=>{const o=NUKE[k];
@@ -4653,7 +4673,7 @@ q.addEventListener("input",()=>{
     b.append(l);const sm=document.createElement("small");sm.textContent=String(cnt[k]);b.append(sm);
     b.onmousedown=e=>e.preventDefault();b.onclick=e=>{e.stopPropagation();SRCH_TAB=k;try{localStorage.setItem("tm_srch_tab",k)}catch(_){}q.dispatchEvent(new Event("input"));q.focus()};tabs.append(b)});
   res.append(tabs);
-  const order=tab==="all"?["xing","stn","fac","road"]:[tab];
+  const order=tab==="all"?["road","xing","stn","fac"]:[tab];
   order.forEach(g=>G[g].forEach(b=>res.append(b)));
   // 住所（番地まで入っているとき）
   if(looksAddr(q.value)){const qv=q.value;loadGaiku().then(()=>addrSearch(qv,ref)).then(ah=>{if(q.value!==qv||!ah)return;
