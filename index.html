@@ -279,7 +279,7 @@ html.night .xpanel .xr .xt small,html.night .xpanel .xr .xd{color:#cbd5e1}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
-const VERSION = "2026-12-30 v134";
+const VERSION = "2026-12-30 v135";
 // iPhoneのホーム画面アプリで、キーボードを出したあとなどに画面の高さが縮んだままになる不具合への対策：
 // 画面いっぱいの要素（地図）を一瞬だけ非表示→表示に戻すと、正しい高さに戻ることがある
 const IOS_SA=window.navigator.standalone===true;
@@ -1135,7 +1135,7 @@ map.on("load",()=>{
   map.on("click","fac",e=>{if(addMode)return;const f=e.features[0];if(f)select(f.properties.i)});
   // 交差点の名前：大（国道・主要道どうし）は赤で大きく、中（主要道×都道など）はオレンジ、その他は灰色で大きく拡大したときだけ
   map.addSource("xing",{type:"geojson",data:{type:"FeatureCollection",features:[]}});
-  map.addLayer({id:"xing-c2",type:"circle",source:"xing",minzoom:12.5,filter:["==",["get","d"],2],
+  map.addLayer({id:"xing-c2",type:"circle",source:"xing",minzoom:14,filter:["==",["get","d"],2],
     paint:{"circle-radius":["interpolate",["linear"],["zoom"],14.5,3,18,5],"circle-color":"#1d4ed8","circle-stroke-color":"#fff","circle-stroke-width":1.5}},"fac");
   map.addLayer({id:"xing-c3",type:"circle",source:"xing",minzoom:10,filter:["==",["get","d"],3],
     paint:{"circle-radius":["interpolate",["linear"],["zoom"],10,2.5,12.5,3.5,18,7],"circle-color":"#dc2626","circle-stroke-color":"#fff","circle-stroke-width":2}},"fac");
@@ -1150,12 +1150,13 @@ map.on("load",()=>{
   mkSign("xsign2","#1d4ed8","#ffffff",3,null);        // 中：青＋白フチ
   mkSign("xsign1","#ffffff","#1d4ed8",3,null);        // 小：白地＋青枠
   const xT=(r,mz,size,col)=>map.addLayer({id:"xing-t"+r,type:"symbol",source:"xing",minzoom:mz,filter:["==",["get","d"],r],
-    layout:{"text-field":["case",["has","y"],["format",["get","y"],{"font-scale":0.86},"\n",{},["get","n"],{}],["get","n"]],"text-font":FONT,"text-size":["interpolate",["linear"],["zoom"],mz,size,18,size+2],
+    // ふりがなは拡大したときだけ（引いた地図では名前だけの小さな看板にして、地図を隠さない）
+    layout:{"text-field":["step",["zoom"],["get","n"],15.5,["case",["has","y"],["format",["get","y"],{"font-scale":0.86},"\n",{},["get","n"],{}],["get","n"]]],"text-font":FONT,"text-size":["interpolate",["linear"],["zoom"],mz,size,18,size+2],
       "icon-image":"xsign"+r,"icon-text-fit":"both","icon-text-fit-padding":r===3?[3,6,3,6]:[2,5,2,5],
       "text-variable-anchor":["bottom-left","bottom-right","top-left","top-right"],"text-radial-offset":r===3?1:0.8,"text-justify":"auto",
-      "text-padding":4,"icon-padding":2,"symbol-sort-key":4-r},
+      "text-padding":["interpolate",["linear"],["zoom"],mz,r===3?14:10,16,4],"icon-padding":2,"symbol-sort-key":4-r},
     paint:{"text-color":col}},"fac");
-  xT(1,15,10.5,"#1e40af");xT(2,12.5,11,"#ffffff");xT(3,10.5,11.5,"#ffffff");
+  xT(1,16,10.5,"#1e40af");xT(2,14.5,11,"#ffffff");xT(3,11.5,11,"#ffffff");
   ["xing-t3","xing-t2","xing-t1","xing-c3","xing-c2"].forEach(l=>{
     map.on("click",l,e=>{if(addMode)return;
       const f=e.features[0];if(!f)return;xingSheet(f.properties.k)});
