@@ -279,7 +279,7 @@ html.night .xpanel .xr .xt small,html.night .xpanel .xr .xd{color:#cbd5e1}
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script>
-const VERSION = "2026-12-30 v135";
+const VERSION = "2026-12-31 v136";
 // iPhoneのホーム画面アプリで、キーボードを出したあとなどに画面の高さが縮んだままになる不具合への対策：
 // 画面いっぱいの要素（地図）を一瞬だけ非表示→表示に戻すと、正しい高さに戻ることがある
 const IOS_SA=window.navigator.standalone===true;
@@ -367,7 +367,7 @@ let TMP=null;const TMP_I=-2;const P=i=>i===TMP_I?TMP:PTS[i]; // 今日のイベ�
 /* 地図に重ねる情報の表示設定 */
 const LAYERS_DEF=[["photo","🛰️ 航空写真（国土地理院）",false],["hw","🛣️ 高速道路",true],["trunk","🚗 幹線道路",true],["ring","🌀 環状線の色分け（一般道・高速）",true],["rbadge","🛣️ 走行中の道路名（左下に表示）",true],["xpanel","🧭 通りの図（右下の小窓）",true],["oneway","⛔ 一方通行・進入禁止（拡大時）",true],["rchg","🔁 道路名の変わり目（拡大時）",true],["rname","🏷️ 細い道の名前（拡大時）",true],["rail","🚃 鉄道路線",true],["station","🚉 駅（地図データ）",true],["ic","🔁 高速のIC（入口・出口）",false],["area","🗾 営業区域の色分け・区の名前",true],["bnd","〰️ 境界線（都県・市区町村）",true],["cho","🧱 丁目の境界線（拡大時）",true],["b3d","🏢 建物を立体で表示（傾けた地図）",false],["nuke","🔀 抜け道メモ（読み込んだ場合）",true],["toll","💴 高速の負担区分（自腹／会社負担）",true],["xing","🚥 交差点の名前",true],["det","🚦 車線数・建物の入口（大きく拡大時）",true],["hno","🏠 丁目・番地（拡大時）",true],["sai","🏙️ 埼玉西部の施設（9市）",true],["rain","🌧️ 雨雲（気象庁ナウキャスト）",false],["lpg","⛽ LPGスタンド",false],["ev","🔌 EV充電スポット",false],["taxistand","🚕 駅のタクシー乗り場（ロータリー）",true],["spots","🎯 人が集まる場所（OSM）",true],["corp","🏢 大企業（本社など）",true],["hotel","🛏️ ホテル（観光客の多い所などを追加）",true],["turns","↱ 右折できない所・右折レーン（拡大時）",true],["xpauto","🧭 通りの図は走っているときだけ出す",true],["curroad","✨ 走っている道を光らせる",true],["long","🟨 長い通り（新青梅街道・千川通りなど）も黄色に",true],["rules","⏰ 時間帯の規制（銀座乗禁・歩行者天国など）",true],["gas","🟩LP ガス充填スタンド（会社の一覧）",true],["kms","🚕 km専用・共同乗り場",true],["nostop","🟧 停車禁止（乗り降りも不可）",true],["rbx","🔀 道路名の上に、この先で交わる道を出す",true]];
 let LAY=Object.assign(Object.fromEntries(LAYERS_DEF.map(d=>[d[0],d[2]])),S.get("tm_layers",{}));
-const LAYER_IDS={photo:["photo"],hw:["x-motorway","x-motorway-case","x-motorway-tun","x-name-motorway"],trunk:["x-trunk","x-name-trunk"],ring:["x-ring","x-ring-mw"],rbadge:[],xpanel:[],gas:["gas-pt","gas-lb"],rbx:[],nostop:["ns-fill","ns-lb","ns2-line","ns2-lb"],kms:["kms-pt","kms-tx","kms-lb"],rules:["rl-pt-no","cz-fill","cz-hatch","cz-line","cz-lb","tx-line","tx-line-off","tx-arrow","tx-pt","tx-pt-lb","tx-line-lb","rl-area","rl-area-line","rl-area-lb","rl-pink","rl-green","rl-closed","rl-closed-case","rl-soon","rl-closed-lb","rl-pt","rl-pt-lb"],long:["x-long"],curroad:["cur-glow","cur-line","cur-glow2","cur-line2"],xpauto:[],hotel:[],turns:["tr-pt","tr-lb","tr-med","tr-med-lb"],oneway:["ow-arrow","ow-noentry","ow-noentry-lb","ow-closed","ow-closed-lb"],rchg:["rchg-bar","rchg-a","rchg-b"],rname:["x-name-sec","x-name-ter","x-name-minor"],rail:["x-rail","x-rail-dash","x-rail-name","x-rail-col","x-rail-hit","x-rail-hl-case","x-rail-hl","x-rail-seq-case","x-rail-seq"],station:["x-station","x-station-lb","x-stn","x-stn-lb"],ic:["ic","ic-lb"],area:["area-fill","area-band","area-hot","area-case","area-line","area-lb","area-edge0","area-edge1"],bnd:["bnd-pref","bnd-city","bnd-ward"],cho:["cho-line","cho-lb"],b3d:["x-bld3d"],nuke:["nuke-c","nuke-lb"],toll:["toll-line","toll-gray","toll-lb"],xing:["xing-c3","xing-c2","xing-t3","xing-t2","xing-t1"],det:["det-lane","det-lane-lb","det-ent","det-ent-lb"],hno:["x-chome","x-hno","x-gaiku"],rain:["rain"],lpg:["poi-lpg"],ev:["poi-ev"],taxistand:["poi-taxi"]};
+const LAYER_IDS={photo:["photo"],hw:["x-motorway","x-motorway-case","x-motorway-tun","x-name-motorway"],trunk:["x-trunk","x-name-trunk"],ring:["x-ring","x-ring-mw"],rbadge:[],xpanel:[],gas:["gas-pt","gas-lb"],rbx:[],nostop:["ns-fill","ns-lb","ns2-line","ns2-lb"],kms:["kms-pt","kms-tx","kms-lb"],rules:["rl-pt-no","cz-fill","cz-hatch","cz-line","cz-lb","tx-line","tx-line-off","tx-arrow","tx-pt","tx-pt-lb","tx-line-lb","rl-area","rl-area-line","rl-area-lb","rl-pink","rl-green","rl-closed","rl-closed-case","rl-soon","rl-closed-lb","rl-pt","rl-pt-lb"],long:["x-long"],curroad:["cur-glow","cur-line","cur-glow2","cur-line2"],xpauto:[],hotel:[],turns:["tr-pt","tr-lb","tr-med","tr-med-lb"],oneway:["ow-arrow","ow-noentry","ow-noentry-lb","ow-closed","ow-closed-lb"],rchg:["rchg-bar","rchg-a","rchg-b"],rname:["x-name-sec","x-name-ter","x-name-minor"],rail:["x-rail","x-rail-dash","x-rail-name","x-rail-col","x-rail-hit","x-rail-hl-case","x-rail-hl","x-rail-seq-case","x-rail-seq"],station:["x-station","x-station-lb","x-stn","x-stn-lb"],ic:["ic","ic-lb"],area:["area-fill","area-band","area-hot","area-case","area-line","area-lb","area-edge0","area-edge1"],bnd:["bnd-pref","bnd-city","bnd-ward"],cho:["cho-line","cho-lb"],b3d:["x-bld3d"],nuke:["nuke-c","nuke-lb"],toll:["toll-line","toll-gray","toll-lb"],xing:["xing-c3","xing-c2","xing-t3","xing-t2","xing-t1","xing-cur","xing-cur-c"],det:["det-lane","det-lane-lb","det-ent","det-ent-lb"],hno:["x-chome","x-hno","x-gaiku"],rain:["rain"],lpg:["poi-lpg"],ev:["poi-ev"],taxistand:["poi-taxi"]};
 let BASE_RAIL=[];
 function applyLayers(){
   Object.entries(LAYER_IDS).forEach(([k,ids])=>ids.forEach(id=>{if(map.getLayer(id))map.setLayoutProperty(id,"visibility",LAY[k]?"visible":"none")}));
@@ -985,8 +985,11 @@ map.on("load",()=>{
   map.addLayer({id:"x-stn",type:"symbol",source:"stations",minzoom:10.5,
     layout:{"icon-image":"stn-sdf","icon-size":["interpolate",["linear"],["zoom"],10.5,0.5,13,0.75,16,1.05],"icon-allow-overlap":true,"icon-ignore-placement":true},
     paint:{"icon-color":["get","col"],"icon-halo-color":"#ffffff","icon-halo-width":2.2}});
-  map.addLayer({id:"x-stn-lb",type:"symbol",source:"stations",minzoom:12,
-    layout:{"text-field":["coalesce",["get","t"],["get","n"]],"text-max-width":11,"text-font":FONT,"text-size":["interpolate",["linear"],["zoom"],12,11.5,16,14],"text-anchor":"top","text-offset":[0,0.8],"text-optional":true,"text-padding":3},
+  // 駅名はなるべく出す：引いた地図では名前だけ、拡大したら路線名も（2つまで）。乗り入れ路線の多い駅を優先
+  map.addLayer({id:"x-stn-lb",type:"symbol",source:"stations",minzoom:11,
+    layout:{"text-field":["step",["zoom"],["get","n"],15,["coalesce",["get","t"],["get","n"]]],"text-max-width":11,"text-font":FONT,"text-size":["interpolate",["linear"],["zoom"],11,11,13,12.5,16,14],
+      "text-anchor":"top","text-offset":[0,0.7],"text-optional":true,"text-padding":2,"symbol-sort-key":["-",20,["coalesce",["get","nl"],1]],
+      "text-variable-anchor":["top","bottom","right","left"],"text-radial-offset":0.75},
     paint:{"text-color":"#1e293b","text-halo-color":"#fff","text-halo-width":2.2}});
   map.on("click","x-stn",e=>{if(addMode)return;const f=e.features[0];if(f)selectStation(f.properties.k)});
   map.on("mouseenter","x-stn",()=>map.getCanvas().style.cursor="pointer");
@@ -1157,7 +1160,16 @@ map.on("load",()=>{
       "text-padding":["interpolate",["linear"],["zoom"],mz,r===3?14:10,16,4],"icon-padding":2,"symbol-sort-key":4-r},
     paint:{"text-color":col}},"fac");
   xT(1,16,10.5,"#1e40af");xT(2,14.5,11,"#ffffff");xT(3,11.5,11,"#ffffff");
-  ["xing-t3","xing-t2","xing-t1","xing-c3","xing-c2"].forEach(l=>{
+  // 今走っている道の交差点は、大きさに関係なく早めに出す（いちばん優先して置く）
+  map.addLayer({id:"xing-cur",type:"symbol",source:"xing",minzoom:12.5,filter:["in",["get","k"],["literal",[-1]]],
+    layout:{"text-field":["step",["zoom"],["get","n"],15.5,["case",["has","y"],["format",["get","y"],{"font-scale":0.86},"\n",{},["get","n"],{}],["get","n"]]],"text-font":FONT,
+      "text-size":["interpolate",["linear"],["zoom"],12.5,11,18,13],"icon-image":"xsign2","icon-text-fit":"both","icon-text-fit-padding":[2,5,2,5],
+      "text-variable-anchor":["bottom-left","bottom-right","top-left","top-right"],"text-radial-offset":0.8,"text-justify":"auto","text-padding":3,"icon-padding":1,"symbol-sort-key":["-",0,["get","d"]]},
+    paint:{"text-color":"#ffffff"}},"fac");
+  map.addLayer({id:"xing-cur-c",type:"circle",source:"xing",minzoom:12.5,filter:["in",["get","k"],["literal",[-1]]],
+    paint:{"circle-radius":["interpolate",["linear"],["zoom"],12.5,3,18,6],"circle-color":"#f59e0b","circle-stroke-color":"#fff","circle-stroke-width":1.5}},"xing-cur");
+  try{map.moveLayer("x-stn-lb","fac")}catch(e){}
+  ["xing-t3","xing-t2","xing-t1","xing-c3","xing-c2","xing-cur","xing-cur-c"].forEach(l=>{
     map.on("click",l,e=>{if(addMode)return;
       const f=e.features[0];if(!f)return;xingSheet(f.properties.k)});
     map.on("mouseenter",l,()=>map.getCanvas().style.cursor="pointer");map.on("mouseleave",l,()=>map.getCanvas().style.cursor="")});
@@ -1881,8 +1893,8 @@ function applyRail(){
   if(src)src.setData({type:"FeatureCollection",features:has?RAIL.stations.map((s,k)=>({s,k})).filter(o=>stnVisible(o.s)).map(({s,k})=>{
     const L=s.l.map(i=>RAIL.lines[i]).find(l=>!railOff.has(l.n)&&l.c)||{c:"#475569"};
     const sl=[...new Set(s.l.map(i=>shortLine(RAIL.lines[i].n)))];
-    const t=s.n+(sl.length?"（"+sl.slice(0,3).join("・")+(sl.length>3?" ほか":"")+"）":"");
-    return {type:"Feature",properties:{k,n:s.n,t,col:L.c},geometry:{type:"Point",coordinates:[s.lng,s.lat]}}}):[]});
+    const t=s.n+(sl.length?"（"+sl.slice(0,2).join("・")+(sl.length>2?" ほか":"")+"）":"");
+    return {type:"Feature",properties:{k,n:s.n,t,col:L.c,nl:s.l.length},geometry:{type:"Point",coordinates:[s.lng,s.lat]}}}):[]});
   // 線路の色分け：路線名を含む線路に、その路線の色を付ける
   if(has&&LAY.rail){
     const pairs=[];RAIL.lines.forEach(l=>{if(!l.c)return;const core=l.n.replace(/^(JR|東京メトロ|都営|東急|京王|小田急|西武|東武|京急|京成|相鉄)\s*/,"").replace(/線$/,"");
@@ -3784,6 +3796,12 @@ async function showRoadXings(o){
     const sm=document.createElement("small");sm.style.cssText="display:block;color:#64748b";sm.textContent=(z.y?z.y+" · ":"")+z.w.filter(w=>w!==nm).slice(0,2).join("・")+(me?" · "+(km(me,z)<1?Math.round(km(me,z)*1000)+"m":km(me,z).toFixed(1)+"km"):"");
     tx.append(b1,sm);b.append(dot,tx);b.onclick=()=>{sheet.classList.add("min");map.flyTo({center:[z.lng,z.lat],zoom:Math.max(map.getZoom(),16.5)});toast("🚥 "+z.n+(z.y?"（"+z.y+"）":""))};box.append(b)});
   sheet.append(box);sheet.style.maxHeight="60vh";sheet.style.overflow="auto";sheet.hidden=false}
+let XCUR_KEY="";
+function updXingCur(){if(!map.getLayer||!map.getLayer("xing-cur"))return;const nm=RB&&RB.name||"";
+  const key=nm+"|"+(me?me.lat.toFixed(2)+","+me.lng.toFixed(2):"");if(key===XCUR_KEY)return;XCUR_KEY=key;
+  let ids=[-1];if(nm&&me&&XING.all)ids=XING.all.map((o,k)=>({o,k})).filter(({o})=>!o.u&&Array.isArray(o.w)&&o.w.includes(nm)&&Math.abs(o.lat-me.lat)<0.05&&Math.abs(o.lng-me.lng)<0.06).map(x=>x.k).slice(0,400);
+  if(!ids.length)ids=[-1];const f=["in",["get","k"],["literal",ids]];
+  try{map.setFilter("xing-cur",f);map.setFilter("xing-cur-c",f)}catch(e){}}
 function crossNext(p,name,hd){
   const r=crossingsAhead(p,name,hd,false,10);if(!r)return null;
   // 交点を交差点ごと（前後30m以内）にまとめ、左右それぞれの道の名前を集める
@@ -3820,7 +3838,7 @@ function updateRoadBadge(){
       if(RB.sw<3)pr=RB.pr;   // 直前の道のまま（補正）
     }
   }else{RB.sw=0;RB.sw_n=""}
-  if(!pr){el.hidden=true;RB.name="";RB.pr=null;setCurRoad(null);drawXPanel();updateWardBadge();return}
+  if(!pr){el.hidden=true;RB.name="";RB.pr=null;setCurRoad(null);drawXPanel();updateWardBadge();updXingCur();return}
   if(!pr.unnamed)RB.pr=pr;
   const tw=pr.unnamed?(typeof townAt==="function"?townAt(me.lat,me.lng):""):"";
   const lab=pr.unnamed?"名前のない道"+(tw?"（"+tw+"）":""):roadLabelOf(pr);RB.name=pr.unnamed?"":(pr["name:ja"]||pr.name||"");
@@ -3830,6 +3848,7 @@ function updateRoadBadge(){
   el.textContent="";
   // 進む先で交わる道（いちばん近い交差点の左右の道・その次の交差点の道）を、道路名の上に小さく出す
   if(LAY.rbx&&RB.name&&!pr.unnamed){try{const cx=crossNext(me,RB.name,hd);if(cx)el.append(cx)}catch(e){}}
+  updXingCur();
   const sm=document.createElement("small");sm.textContent="道路名";const nl=document.createElement("div");nl.style.cssText="overflow:hidden;text-overflow:ellipsis;white-space:nowrap";nl.append(sm,lab);
   // 今いる地域（区・営業区域外）を小さく添える
   if(LAY.area){const w=wardAt(me.lat,me.lng);if(w!==undefined){const wd=document.createElement("span");wd.className="wd"+(w?(w.lv===2?" hot":""):" outz");wd.textContent=w?w.n+(w.lv===2?"・激戦区":""):"営業区域外";nl.append(wd)}}
